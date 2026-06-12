@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const API_BASE_URL = "https://dev-gacha.collectorcrypt.com/api";
 const API_KEY = process.env.API_KEY;
+const API_HEADERS: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(API_KEY && API_KEY !== "your_collector_crypt_api_key"
+        ? { "x-api-key": API_KEY }
+        : {}),
+};
 
 export async function POST(request: NextRequest) {
     try {
@@ -9,10 +15,7 @@ export async function POST(request: NextRequest) {
 
         const response = await fetch(`${API_BASE_URL}/openPack`, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-api-key": API_KEY!,
-            },
+            headers: API_HEADERS,
             body: JSON.stringify(body),
         });
 

@@ -1,26 +1,550 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --parchment: #f1e3c3;
+  --parchment-dark: #d9c79e;
+  --ink: #2c1d0e;
+  --rope: #b08d57;
+  --gold: #d9a72e;
+  --crimson: #a32626;
+  --sea-deep: #0d3b5e;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-crimson), Georgia, serif;
+  background: var(--sea-deep);
+  color: var(--ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ------------------------------------------------------------------ */
+/* Layout                                                              */
+/* ------------------------------------------------------------------ */
+
+.game-root {
+  position: fixed;
+  inset: 0;
+}
+
+.scene-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(#7db4d8, #0d3b5e);
+}
+
+.scene-loading-text {
+  font-family: var(--font-pirata), serif;
+  font-size: 2rem;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  animation: bob 1.6s ease-in-out infinite;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ------------------------------------------------------------------ */
+/* HUD                                                                 */
+/* ------------------------------------------------------------------ */
+
+.hud-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 16px 20px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.hud-top > * {
+  pointer-events: auto;
+}
+
+.hud-title h1 {
+  font-family: var(--font-pirata), serif;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  margin: 0;
+  color: var(--parchment);
+  text-shadow:
+    0 2px 0 #5b3a1e,
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  letter-spacing: 2px;
+}
+
+.hud-title p {
+  margin: 2px 0 0 2px;
+  color: #ffe9b8;
+  font-size: 0.95rem;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.hud-legend {
+  position: absolute;
+  bottom: 16px;
+  left: 20px;
+  z-index: 20;
+  background: rgba(20, 12, 4, 0.65);
+  border: 1px solid var(--rope);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--parchment);
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  backdrop-filter: blur(4px);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.legend-regular {
+  background: #8a5a2b;
+  border: 1px solid #5b3a1e;
+}
+
+.legend-golden {
+  background: var(--gold);
+  border: 1px solid #8a6310;
+  box-shadow: 0 0 6px rgba(217, 167, 46, 0.9);
+}
+
+.hud-status {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  background: rgba(20, 12, 4, 0.85);
+  border: 1px solid var(--gold);
+  color: var(--parchment);
+  border-radius: 999px;
+  padding: 10px 22px;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid rgba(241, 227, 195, 0.3);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hud-error {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  background: rgba(120, 24, 24, 0.92);
+  color: #ffe3e3;
+  border: 1px solid #e07070;
+  border-radius: 10px;
+  padding: 10px 18px;
+  max-width: min(560px, 90vw);
+  cursor: pointer;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+
+.hud-error-dismiss {
+  opacity: 0.7;
+  font-size: 0.8rem;
+}
+
+.hud-toast {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  background: rgba(24, 92, 48, 0.92);
+  color: #dfffe9;
+  border: 1px solid #5cbf85;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+
+/* ------------------------------------------------------------------ */
+/* Wallet bar                                                          */
+/* ------------------------------------------------------------------ */
+
+.wallet-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.wallet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(20, 12, 4, 0.7);
+  border: 1px solid var(--rope);
+  border-radius: 999px;
+  padding: 7px 14px;
+  color: var(--parchment);
+  font-size: 0.85rem;
+  backdrop-filter: blur(4px);
+}
+
+.wallet-chip-label {
+  opacity: 0.65;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+}
+
+.wallet-chip-value {
+  font-weight: 700;
+  font-family: var(--font-geist-mono, monospace);
+}
+
+.wallet-faucet {
+  text-decoration: none;
+  margin-left: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+
+.btn {
+  font-family: var(--font-crimson), Georgia, serif;
+  font-weight: 700;
+  font-size: 1rem;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 20px;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    filter 0.12s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-connect {
+  background: linear-gradient(#e8bd4a, #c8951d);
+  color: #2c1d0e;
+  border: 2px solid #8a6310;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  font-size: 1.05rem;
+}
+
+.btn-disconnect {
+  background: rgba(120, 24, 24, 0.85);
+  color: #ffe3e3;
+  border: 1px solid #a14545;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  border-radius: 999px;
+}
+
+.btn-open {
+  background: linear-gradient(#e8bd4a, #c8951d);
+  color: #2c1d0e;
+  border: 2px solid #8a6310;
+  flex: 1;
+}
+
+.btn-cancel,
+.btn-keep {
+  background: var(--parchment-dark);
+  color: var(--ink);
+  border: 2px solid var(--rope);
+  flex: 1;
+}
+
+.btn-sell {
+  background: linear-gradient(#3f9d62, #2a7a47);
+  color: #fff;
+  border: 2px solid #1d5f36;
+  flex: 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Overlays                                                            */
+/* ------------------------------------------------------------------ */
+
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(8, 14, 22, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(3px);
+}
+
+.confirm-card {
+  background: var(--parchment);
+  border: 3px solid var(--rope);
+  border-radius: 14px;
+  padding: 28px 30px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+}
+
+.confirm-emoji {
+  font-size: 2.6rem;
+}
+
+.confirm-card h2 {
+  font-family: var(--font-pirata), serif;
+  font-size: 2rem;
+  margin: 8px 0 4px;
+  color: var(--ink);
+}
+
+.confirm-card p {
+  margin: 6px 0;
+  font-size: 1.05rem;
+}
+
+.confirm-hint {
+  font-size: 0.9rem !important;
+  opacity: 0.75;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Wanted poster                                                       */
+/* ------------------------------------------------------------------ */
+
+.wanted-poster {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.25), transparent 60%),
+    linear-gradient(160deg, #f3e6c4 0%, #e6d0a0 55%, #d9bf8a 100%);
+  border: 6px double #6b4a23;
+  outline: 3px solid #3e2a14;
+  border-radius: 6px;
+  width: min(420px, 92vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 22px 26px 18px;
+  text-align: center;
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+}
+
+.poster-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: none;
+  border: none;
+  font-size: 1.6rem;
+  color: #6b4a23;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.poster-header {
+  font-family: var(--font-pirata), serif;
+  font-size: 3.2rem;
+  letter-spacing: 10px;
+  line-height: 1;
+  color: #3e2a14;
+}
+
+.poster-sub {
+  font-size: 0.85rem;
+  letter-spacing: 6px;
+  margin-top: 2px;
+  color: #6b4a23;
+}
+
+.poster-photo {
+  margin: 14px auto 10px;
+  border: 3px solid #6b4a23;
+  background: #fffdf5;
+  padding: 8px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.poster-photo img {
+  display: block;
+  max-width: 240px;
+  max-height: 300px;
+  width: auto;
+  height: auto;
+}
+
+.poster-photo-empty {
+  width: 200px;
+  height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 4rem;
+  color: #c9b288;
+}
+
+.poster-name {
+  font-weight: 700;
+  font-size: 1.25rem;
+  margin-top: 4px;
+}
+
+.poster-rarity {
+  font-family: var(--font-pirata), serif;
+  font-size: 1.3rem;
+  letter-spacing: 3px;
+  margin-top: 2px;
+}
+
+.poster-bounty {
+  font-family: var(--font-pirata), serif;
+  font-size: 2rem;
+  letter-spacing: 2px;
+  color: #3e2a14;
+  margin-top: 6px;
+}
+
+.berry {
+  color: var(--crimson);
+}
+
+.poster-details {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin: 12px 0 4px;
+  font-size: 0.9rem;
+}
+
+.poster-details span {
+  display: block;
+  opacity: 0.65;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.poster-details strong {
+  font-size: 1.05rem;
+}
+
+.poster-turbo-note {
+  margin-top: 10px;
+  font-size: 0.88rem;
+  color: #1d5f36;
+  font-weight: 700;
+}
+
+.poster-error {
+  margin-top: 10px;
+  color: var(--crimson);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.poster-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.poster-footer {
+  margin-top: 16px;
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  color: #8a6f49;
+}
+
+/* ------------------------------------------------------------------ */
+/* Barrel tooltip (rendered inside the 3D scene via drei Html)         */
+/* ------------------------------------------------------------------ */
+
+.barrel-tooltip {
+  background: rgba(20, 12, 4, 0.88);
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  color: var(--parchment);
+  padding: 8px 14px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--font-crimson), Georgia, serif;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.barrel-tooltip-title {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.barrel-tooltip-price {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.barrel-tooltip-hint {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.barrel-tooltip-opening {
+  font-weight: 700;
+  animation: bob 0.8s ease-in-out infinite;
 }

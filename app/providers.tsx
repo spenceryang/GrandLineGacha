@@ -5,19 +5,48 @@ import { PrivyProvider } from '@privy-io/react-auth';
 import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit';
 import { toSolanaWalletConnectors } from '@privy-io/react-auth/solana';
 
-const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID!;
-const clientId = process.env.NEXT_PUBLIC_PRIVY_CLIENT_ID!;
+const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
+const rawClientId = process.env.NEXT_PUBLIC_PRIVY_CLIENT_ID;
+// Client ID is optional — only used if a real one is provided
+const clientId =
+    rawClientId && rawClientId !== 'your_privy_client_id'
+        ? rawClientId
+        : undefined;
 
-if (!appId || !clientId) {
-    throw new Error(
-        'Missing Privy env vars. Set NEXT_PUBLIC_PRIVY_APP_ID and NEXT_PUBLIC_PRIVY_CLIENT_ID.'
-    );
-}
+const isConfigured = !!appId && appId !== 'your_privy_app_id';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
+    if (!isConfigured) {
+        return (
+            <div
+                style={{
+                    minHeight: '100vh',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: 24,
+                    textAlign: 'center',
+                    background: '#0d3b5e',
+                    color: '#f1e3c3',
+                }}
+            >
+                <div>
+                    <h1 style={{ fontSize: '1.6rem', marginBottom: 12 }}>
+                        ⚓ Almost ready to set sail
+                    </h1>
+                    <p>
+                        Set <code>NEXT_PUBLIC_PRIVY_APP_ID</code> in{' '}
+                        <code>.env.local</code> (see <code>.env.example</code>),
+                        then restart the dev server.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <PrivyProvider
-            appId={appId}
+            appId={appId!}
             clientId={clientId}
             config={{
                 // Put wallet first so the Privy modal prioritizes wallet connect

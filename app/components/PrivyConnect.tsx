@@ -4,14 +4,14 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useWallets } from "@privy-io/react-auth/solana";
 import { useState, useEffect } from "react";
 
-export default function PrivyConnect() {
+export default function PrivyConnect({ refreshKey = 0 }: { refreshKey?: number }) {
     const { ready, authenticated, login, logout } = usePrivy();
     const { wallets } = useWallets();
     const wallet = wallets?.[0];
     const [usdcBalance, setUsdcBalance] = useState<number | null>(null);
     const [loadingBalance, setLoadingBalance] = useState(false);
 
-    // Fetch USDC balance when wallet is connected
+    // Fetch USDC balance when wallet is connected (and after each pack/buyback)
     useEffect(() => {
         const fetchUsdcBalance = async () => {
             if (!wallet?.address) return;
@@ -40,60 +40,53 @@ export default function PrivyConnect() {
         } else {
             setUsdcBalance(null);
         }
-    }, [authenticated, wallet?.address]);
+    }, [authenticated, wallet?.address, refreshKey]);
 
     if (!ready) {
-        return <div>Loading...</div>;
+        return <div className="wallet-chip">Loading…</div>;
     }
 
     if (!authenticated) {
         return (
-            <button
-                onClick={login}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
-            >
-                Connect Wallet
+            <button onClick={login} className="btn btn-connect">
+                ⚓ Join the Crew
             </button>
         );
     }
 
     return (
-        <div className="flex items-center gap-4">
-            <div className="inline-flex items-center gap-4 bg-green-50 border border-green-200 rounded-lg px-4 py-2">
-                <div className="flex items-center gap-2">
-                    <span className="text-green-800">Connected:</span>
-                    <span className="font-mono text-sm text-green-700">
-                        {wallet?.address ? `${wallet.address.slice(0, 4)}...${wallet.address.slice(-4)}` : "No wallet"}
-                    </span>
-                </div>
-
-                {/* USDC Balance */}
-                <div className="flex items-center gap-2 border-l border-green-300 pl-4">
-                    <span className="text-green-800">USDC:</span>
-                    {loadingBalance ? (
-                        <span className="text-green-700 text-sm">Loading...</span>
-                    ) : (
-                        <span className="font-semibold text-green-700">
-                            {usdcBalance !== null ? `$${usdcBalance.toFixed(2)}` : "Error"}
-                        </span>
-                    )}
-                    <a
-                        href="https://spl-token-faucet.com/?token-name=USDC-Dev"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 text-sm ml-1"
-                        title="Get dev USDC"
-                    >
-                        💧
-                    </a>
-                </div>
+        <div className="wallet-bar">
+            <div className="wallet-chip">
+                <span className="wallet-chip-label">Pirate</span>
+                <span className="wallet-chip-value">
+                    {wallet?.address
+                        ? `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`
+                        : "No wallet"}
+                </span>
             </div>
 
-            <button
-                onClick={logout}
-                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold transition-colors text-sm"
-            >
-                Disconnect
+            <div className="wallet-chip">
+                <span className="wallet-chip-label">USDC</span>
+                <span className="wallet-chip-value">
+                    {loadingBalance
+                        ? "…"
+                        : usdcBalance !== null
+                            ? `$${usdcBalance.toFixed(2)}`
+                            : "—"}
+                </span>
+                <a
+                    href="https://spl-token-faucet.com/?token-name=USDC-Dev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Get dev USDC"
+                    className="wallet-faucet"
+                >
+                    💧
+                </a>
+            </div>
+
+            <button onClick={logout} className="btn btn-disconnect">
+                Abandon Ship
             </button>
         </div>
     );
